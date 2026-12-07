@@ -8,9 +8,9 @@ USER root
 
 # Cliente de Docker con los plugins buildx y compose. El motor es el de Docker Desktop,
 # al que Jenkins llega por el socket /var/run/docker.sock montado en docker-compose.yml.
-# python3 y pytest se usan en la etapa Test del Jenkinsfile.
+# python3, pytest y pytest-cov se usan en la etapa Test del Jenkinsfile (pruebas y cobertura).
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl gnupg python3 python3-pytest \
+ && apt-get install -y --no-install-recommends ca-certificates curl gnupg python3 python3-pytest python3-pytest-cov \
  && install -m 0755 -d /etc/apt/keyrings \
  && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc \
  && chmod a+r /etc/apt/keyrings/docker.asc \
@@ -23,6 +23,7 @@ RUN apt-get update \
 USER jenkins
 
 # Plugins (Git/GitHub, Pipeline, Docker Pipeline, credenciales, vistas de etapas, JCasC...).
+# Las versiones estan fijas en plugins.txt para que cada construccion instale exactamente lo mismo.
 COPY --chown=jenkins:jenkins plugins.txt /usr/share/jenkins/ref/plugins.txt
 RUN jenkins-plugin-cli --plugin-file /usr/share/jenkins/ref/plugins.txt
 
