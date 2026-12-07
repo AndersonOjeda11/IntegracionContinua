@@ -65,3 +65,12 @@ resolvieron, cómo evitarlos y la evidencia. Las salidas completas están en el 
 | **Causa** | Los archivos se copiaron al contenedor con `docker cp`, que los dejó con dueño `root`. Jenkins corre como el usuario `jenkins` (uid 1000), que no podía escribir el archivo de datos de cobertura en esa carpeta. Además, la copia incluyó los archivos `.env`. |
 | **Solución** | Borrar la copia como `root` y volver a copiar con `tar` ejecutado como `jenkins`, excluyendo `.git` y los `.env`. Así la cobertura se midió bien (88 %, y 100 % después de agregar las pruebas de `multiplicar` y `dividir`). En el workspace real de Jenkins no pasa, porque sus archivos ya pertenecen al usuario `jenkins`. |
 | **Prevención** | No usar `docker cp` para pruebas que escriben archivos; ejecutar las copias con el mismo usuario del contenedor (`docker exec -u jenkins`) y excluir siempre los archivos de secretos. |
+
+## 8. GitHub Container Registry rechazó la publicación de las imágenes
+
+| | |
+| --- | --- |
+| **Síntoma** | En el primer push de la entrega final, el trabajo "Publicar imagenes en GHCR" subió todas las capas (`Pushed`) y terminó con `error from registry: denied`. El paquete `calculadora-app` quedó creado en ghcr.io pero sin etiquetas (`"tags": null`) y `calculadora-db` no llegó. |
+| **Causa** | El paso usaba `docker build` y `docker push` del motor del runner, que publica la imagen como un índice con una atestación de procedencia. GHCR enlaza el paquete con el repositorio a partir de la etiqueta `org.opencontainers.image.source`, pero en un índice no la encuentra; sin ese enlace, el `GITHUB_TOKEN` del workflow no tiene permiso de escritura y el registro rechaza el manifiesto final. |
+| **Solución** | Publicar con las acciones oficiales de Docker (`login-action`, `setup-buildx-action`, `metadata-action` y `build-push-action`) y `provenance: false`, de modo que se sube una imagen simple con sus etiquetas OCI, una por cada servicio. |
+| **Prevención** | Usar las acciones oficiales para publicar en registros, declarar `permissions: packages: write` solo en el trabajo que publica y revisar en el registro que las etiquetas existan después de cada publicación. |

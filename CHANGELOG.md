@@ -16,7 +16,9 @@ Entrega final: plataforma integrada con contenedores, Jenkins y dos servicios de
   los dos contenedores con la prueba de comunicación, en cada push.
 - Publicación de las imágenes `calculadora-app` y `calculadora-db` en GitHub Container Registry
   (`ghcr.io/andersonojeda11`) desde GitHub Actions, con las etiquetas `latest`, `sha-<commit>` y la
-  versión cuando se publica una etiqueta `v*`.
+  versión cuando se publica una etiqueta `v*`. Se publica con las acciones oficiales de Docker
+  (`build-push-action`) y sin atestaciones, después de que el primer intento con `docker push` fuera
+  rechazado por el registro (ver el problema 8 en `SOLUCION_DE_PROBLEMAS.md`).
 - Etiquetas OCI en los Dockerfile de `app` y `db` (`org.opencontainers.image.source`, `title` y
   `description`) para enlazar las imágenes publicadas con el repositorio.
 - Medición de cobertura en la etapa Test de Jenkins (`pytest-cov`) y archivo de los reportes de

@@ -57,7 +57,7 @@ jobs:
         run: docker compose down -v
 
   publicar:
-    name: Publicar imagenes en GHCR
+    name: Publicar ${{ matrix.imagen }} en GHCR
     needs: contenedores
     # Solo se publica desde main o desde una etiqueta de version, nunca desde un pull request.
     if: github.event_name == 'push'
@@ -65,22 +65,42 @@ jobs:
     permissions:
       contents: read
       packages: write
+    strategy:
+      matrix:
+        include:
+          - imagen: calculadora-app
+            contexto: .
+            dockerfile: app/Dockerfile
+          - imagen: calculadora-db
+            contexto: db
+            dockerfile: db/Dockerfile
     steps:
       - uses: actions/checkout@v7
       - name: Iniciar sesion en GitHub Container Registry
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      - name: Construir, etiquetar y publicar las dos imagenes
-        run: |
-          REGISTRO="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
-          ETIQUETAS="sha-${GITHUB_SHA::7} latest"
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then ETIQUETAS="$ETIQUETAS ${GITHUB_REF_NAME#v}"; fi
-          REVISION="--label org.opencontainers.image.revision=$GITHUB_SHA"
-          docker build $REVISION -f app/Dockerfile -t calculadora-app .
-          docker build $REVISION -t calculadora-db db
-          for imagen in calculadora-app calculadora-db; do
-            for etiqueta in $ETIQUETAS; do
-              docker tag "$imagen" "$REGISTRO/$imagen:$etiqueta"
-              docker push "$REGISTRO/$imagen:$etiqueta"
-            done
-          done
-          echo "Imagenes publicadas en $REGISTRO con las etiquetas: $ETIQUETAS"
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v4
+      - name: Calcular etiquetas (sha, latest y version)
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.imagen }}
+          tags: |
+            type=sha,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+      - name: Construir y publicar
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.contexto }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Sin atestaciones se publica una imagen simple: GHCR lee su etiqueta
+          # org.opencontainers.image.source y enlaza el paquete con el repositorio.
+          provenance: false
+          sbom: false
