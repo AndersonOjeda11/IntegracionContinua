@@ -1,8 +1,40 @@
 # calculadora-ci
 
+[![CI (GitHub Actions)](https://github.com/AndersonOjeda11/IntegracionContinua/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AndersonOjeda11/IntegracionContinua/actions/workflows/ci.yml)
+[![CircleCI](https://dl.circleci.com/status-badge/img/gh/AndersonOjeda11/IntegracionContinua/tree/main.svg?style=shield)](https://dl.circleci.com/status-badge/redirect/gh/AndersonOjeda11/IntegracionContinua/tree/main)
+
 Calculadora en Python con pruebas en pytest, configuración por ambiente, dos contenedores Docker
-que se comunican entre sí (Entrega del proyecto 1) y un pipeline de integración continua en
-Jenkins que los construye y los prueba en cada push (Entrega del proyecto 2).
+que se comunican entre sí (Entrega del proyecto 1), un pipeline de integración continua en
+Jenkins que los construye y los prueba en cada push (Entrega del proyecto 2) y dos servicios de CI
+en la nube, GitHub Actions y CircleCI, que repiten el mismo flujo (entrega final).
+
+- Historial de cambios y versiones: [CHANGELOG.md](CHANGELOG.md)
+- Problemas reales encontrados y cómo se resolvieron: [SOLUCION_DE_PROBLEMAS.md](SOLUCION_DE_PROBLEMAS.md)
+
+## Entrega final: plataforma integrada
+
+```
+                           ┌──▶ Jenkins (local, Poll SCM) ──▶ Build ──▶ Test ──▶ Test de integración
+commit ──▶ push a GitHub ──┼──▶ GitHub Actions ─────────────▶ pruebas ──▶ contenedores ──▶ publica en ghcr.io
+                           └──▶ CircleCI ───────────────────▶ pruebas ──▶ contenedores
+```
+
+| Servicio | Dónde corre | Qué hace en cada push | Enlace |
+| --- | --- | --- | --- |
+| Jenkins | Contenedor local (`jenkins/`) | Checkout, Build de las dos imágenes, Test con cobertura y Test de integración | http://localhost:8080 |
+| GitHub Actions | Nube de GitHub | Pruebas unitarias (Python 3.12 y 3.13), contenedores con prueba de comunicación y publicación de las imágenes | [Actions](https://github.com/AndersonOjeda11/IntegracionContinua/actions) |
+| CircleCI | Nube de CircleCI | Pruebas unitarias y contenedores con prueba de comunicación | [Pipelines](https://app.circleci.com/pipelines/github/AndersonOjeda11/IntegracionContinua) |
+
+Las imágenes publicadas se pueden descargar con:
+
+```bash
+docker pull ghcr.io/andersonojeda11/calculadora-app:latest
+docker pull ghcr.io/andersonojeda11/calculadora-db:latest
+```
+
+Cada versión tiene su etiqueta en GitHub (`v0.1.0`, `v0.2.0`, `v0.3.0` y `v1.0.0`), descrita en el
+[CHANGELOG](CHANGELOG.md). Al publicar una etiqueta `v*`, GitHub Actions publica también las imágenes
+con el número de versión.
 
 ## Proyecto 1: Docker con dos contenedores comunicados
 
@@ -50,9 +82,12 @@ el nombre del proyecto a la red, los contenedores y el volumen (por ejemplo
 ├── scripts/
 │   └── prueba_comunicacion.sh   # prueba de ida y vuelta app <-> db
 ├── .github/workflows/
-│   ├── ci.yml              # pruebas con pytest
-│   └── docker.yml          # construye las imágenes y prueba la comunicación
+│   └── ci.yml              # GitHub Actions: pruebas, contenedores y publicación en ghcr.io
+├── .circleci/
+│   └── config.yml          # CircleCI: pruebas y contenedores
 ├── Jenkinsfile             # pipeline de Jenkins: Checkout, Build, Test y post
+├── CHANGELOG.md            # historial de cambios por versión
+├── SOLUCION_DE_PROBLEMAS.md
 ├── docker-compose.yml      # orquesta los dos servicios
 ├── .dockerignore
 ├── .env.example            # plantilla de variables (el .env real no se sube)
@@ -133,10 +168,11 @@ Operaciones disponibles: `sumar`, `restar`, `multiplicar`, `dividir` y `potencia
 
 ### GitHub Actions
 
-El workflow `.github/workflows/docker.yml` corre en cada push y pull request: valida el
-`docker-compose.yml`, construye las imágenes, levanta los contenedores y ejecuta
-`scripts/prueba_comunicacion.sh`. Si la app no logra guardar y leer el dato en la base de datos,
-el check queda en rojo.
+El workflow `.github/workflows/ci.yml` corre en cada push a `main`, pull request y etiqueta de
+versión. Tiene tres trabajos encadenados: pruebas unitarias; contenedores, que valida el
+`docker-compose.yml`, construye las imágenes, las levanta y ejecuta `scripts/prueba_comunicacion.sh`;
+y publicación de las imágenes en GitHub Container Registry, que solo corre si los anteriores pasan y
+nunca desde un pull request.
 
 ## Proyecto 2: integración continua con Jenkins
 
@@ -173,9 +209,9 @@ credencial `postgres-ci` y el job `calculadora-ci`, que toma el `Jenkinsfile` de
 | --- | --- |
 | `Checkout` | Descarga el commit desde GitHub |
 | `Build` | Construye `calculadora-app` y `calculadora-db` con el plugin Docker Pipeline |
-| `Test` | Corre las pruebas unitarias con pytest y publica el reporte JUnit |
+| `Test` | Corre las pruebas unitarias con pytest, mide la cobertura y publica el reporte JUnit |
 | `Test de integracion` | Levanta el compose con la credencial `postgres-ci` y ejecuta `scripts/prueba_comunicacion.sh` |
-| `post` | Publica los reportes, apaga los contenedores y borra las imágenes del build |
+| `post` | Publica y archiva los reportes, apaga los contenedores y borra las imágenes del build |
 
 Si una prueba falla, el build queda en rojo. Las contraseñas no están en el código: el
 `Jenkinsfile` solo conoce el ID de la credencial, y su valor lo guarda Jenkins.

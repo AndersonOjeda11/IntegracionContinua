@@ -22,7 +22,9 @@ services:
     volumes:
       - jenkins_home:/var/jenkins_home # configuracion, jobs e historial de builds
       - /var/run/docker.sock:/var/run/docker.sock # Jenkins usa el Docker del equipo
-    restart: unless-stopped
+    # "always": Jenkins vuelve a arrancar cada vez que inicia Docker Desktop, aunque se haya detenido antes.
+    # Con "unless-stopped" quedo apagado 12 dias y Poll SCM dejo de revisar el repositorio.
+    restart: always
 
 volumes:
   jenkins_home:

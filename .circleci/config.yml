@@ -1,0 +1,61 @@
+# Servicio de CI en la nube: CircleCI.
+# Mismo flujo que Jenkins y GitHub Actions: pruebas unitarias y, si pasan, construccion de los dos
+# contenedores con la prueba de comunicacion por el nombre del servicio. Corre en cada push.
+version: 2.1
+
+jobs:
+  pruebas-unitarias:
+    docker:
+      - image: cimg/python:3.13.18
+    steps:
+      - checkout
+      - run:
+          name: Instalar dependencias
+          command: python -m pip install pytest
+      - run:
+          name: Ejecutar pruebas unitarias
+          command: |
+            mkdir -p reportes
+            python -m pytest -v --junitxml=reportes/pruebas-unitarias.xml
+      - store_test_results:
+          path: reportes
+
+  contenedores:
+    machine:
+      image: ubuntu-2404:2026.11.1
+    steps:
+      - checkout
+      - run:
+          name: Crear .env de prueba desde la plantilla
+          command: cp .env.example .env
+      - run:
+          name: Validar docker-compose.yml
+          command: docker compose config --quiet
+      - run:
+          name: Construir las imagenes de los dos servicios
+          command: docker compose build
+      - run:
+          name: Levantar los contenedores
+          command: docker compose up -d --wait
+      - run:
+          name: Ver contenedores
+          command: docker compose ps
+      - run:
+          name: Probar la comunicacion app -> db
+          command: bash scripts/prueba_comunicacion.sh
+      - run:
+          name: Registros si algo falla
+          command: docker compose logs
+          when: on_fail
+      - run:
+          name: Apagar y borrar volumenes
+          command: docker compose down -v
+          when: always
+
+workflows:
+  calculadora-ci:
+    jobs:
+      - pruebas-unitarias
+      - contenedores:
+          requires:
+            - pruebas-unitarias

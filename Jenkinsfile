@@ -1,7 +1,8 @@
-// Pipeline de integracion continua de calculadora-ci (Entrega 2).
+// Pipeline de integracion continua de calculadora-ci.
 // Jenkins toma este archivo del repositorio (Pipeline from SCM) y lo ejecuta en cada push a main,
 // que detecta con Poll SCM. Construye las imagenes de los dos contenedores de la Entrega 1,
-// corre las pruebas unitarias y verifica que los contenedores se comunican por el nombre del servicio.
+// corre las pruebas unitarias con cobertura y verifica que los contenedores se comunican por el
+// nombre del servicio. Si cualquier paso falla, el build falla.
 pipeline {
     agent any
 
@@ -29,6 +30,11 @@ pipeline {
         stage('Checkout') {
             steps {
                 checkout scm
+                script {
+                    env.COMMIT_CORTO = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+                    // Mejora: cada build muestra en la interfaz el commit que construyo.
+                    currentBuild.description = "Commit ${env.COMMIT_CORTO} - imagenes :${env.TAG}"
+                }
                 sh 'git log -1 --pretty=format:"Commit %h: %s (%an)%n"'
             }
         }
@@ -37,8 +43,10 @@ pipeline {
             steps {
                 script {
                     // Plugin Docker Pipeline: construye las imagenes de los dos servicios.
-                    docker.build("calculadora-app:${env.TAG}", '-f app/Dockerfile .')
-                    docker.build("calculadora-db:${env.TAG}", 'db')
+                    // Mejora: la etiqueta OCI "revision" deja en cada imagen el commit del que salio.
+                    def revision = "--label org.opencontainers.image.revision=${env.GIT_COMMIT}"
+                    docker.build("calculadora-app:${env.TAG}", "${revision} -f app/Dockerfile .")
+                    docker.build("calculadora-db:${env.TAG}", "${revision} db")
                 }
                 sh 'docker image ls --filter "reference=calculadora-*:${TAG}"'
             }
@@ -46,8 +54,13 @@ pipeline {
 
         stage('Test') {
             steps {
-                // Pruebas unitarias de la calculadora y de la configuracion por ambiente.
-                sh 'python3 -m pytest -v -p no:cacheprovider --junitxml=reportes/pruebas-unitarias.xml'
+                // Pruebas unitarias con reporte JUnit y, como mejora, medicion de cobertura.
+                sh '''
+                    python3 -m pytest -v -p no:cacheprovider \
+                        --junitxml=reportes/pruebas-unitarias.xml \
+                        --cov=calculadora --cov=config \
+                        --cov-report=term-missing --cov-report=xml:reportes/cobertura.xml
+                '''
             }
         }
 
@@ -58,6 +71,7 @@ pipeline {
                                                   usernameVariable: 'POSTGRES_USER',
                                                   passwordVariable: 'POSTGRES_PASSWORD')]) {
                     sh '''
+                        docker compose config --quiet
                         docker compose up -d --no-build --wait
                         docker compose ps
                         bash scripts/prueba_comunicacion.sh
@@ -69,7 +83,9 @@ pipeline {
 
     post {
         always {
-            junit allowEmptyResults: true, testResults: 'reportes/*.xml'
+            junit allowEmptyResults: true, testResults: 'reportes/pruebas-unitarias.xml'
+            // Mejora: los reportes quedan guardados en cada build (pruebas y cobertura).
+            archiveArtifacts artifacts: 'reportes/**', allowEmptyArchive: true
             withCredentials([usernamePassword(credentialsId: 'postgres-ci',
                                               usernameVariable: 'POSTGRES_USER',
                                               passwordVariable: 'POSTGRES_PASSWORD')]) {
