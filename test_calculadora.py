@@ -1,4 +1,6 @@
-from calculadora import potencia, restar, sumar
+import pytest
+
+from calculadora import dividir, multiplicar, potencia, restar, sumar
 
 
 def test_sumar():
@@ -11,3 +13,16 @@ def test_restar():
 
 def test_potencia():
     assert potencia(2, 3) == 8
+
+
+def test_multiplicar():
+    assert multiplicar(4, 5) == 20
+
+
+def test_dividir():
+    assert dividir(10, 4) == 2.5
+
+
+def test_dividir_entre_cero():
+    with pytest.raises(ZeroDivisionError):
+        dividir(1, 0)
