@@ -5,6 +5,11 @@
 # Imagen oficial de Python con version fija (no "latest").
 FROM python:3.13.18-slim
 
+# Etiquetas OCI: enlazan la imagen publicada en GitHub Container Registry con este repositorio.
+LABEL org.opencontainers.image.source="https://github.com/AndersonOjeda11/IntegracionContinua" \
+      org.opencontainers.image.title="calculadora-app" \
+      org.opencontainers.image.description="API de la calculadora (Flask + Gunicorn) que guarda las operaciones en PostgreSQL"
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
