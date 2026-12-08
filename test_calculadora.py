@@ -1,6 +1,6 @@
 import pytest
 
-from calculadora import dividir, multiplicar, potencia, restar, sumar
+from calculadora import dividir, multiplicar, potencia, restar, sumar,modulo
 
 
 def test_sumar():
@@ -26,3 +26,6 @@ def test_dividir():
 def test_dividir_entre_cero():
     with pytest.raises(ZeroDivisionError):
         dividir(1, 0)
+
+def test_modulo():
+    assert modulo(10, 3) == 1

@@ -14,6 +14,7 @@ OPERACIONES = {
     "multiplicar": multiplicar,
     "dividir": dividir,
     "potencia": potencia,
+    "modulo": modulo,
 }
 
 app = Flask(__name__)

@@ -19,6 +19,10 @@ Entrega final: plataforma integrada con contenedores, Jenkins y dos servicios de
 
 ### Agregado
 
+- Operacion `modulo` en la calculadora y en la API, con su prueba.
+
+### Agregado
+
 - Configuración de CircleCI (`.circleci/config.yml`): pruebas unitarias y, si pasan, construcción de
   los dos contenedores con la prueba de comunicación, en cada push.
 - Publicación de las imágenes `calculadora-app` y `calculadora-db` en GitHub Container Registry
