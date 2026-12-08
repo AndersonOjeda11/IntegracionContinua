@@ -74,3 +74,12 @@ resolvieron, cómo evitarlos y la evidencia. Las salidas completas están en el 
 | **Causa** | El paso usaba `docker build` y `docker push` del motor del runner, que publica la imagen como un índice con una atestación de procedencia. GHCR enlaza el paquete con el repositorio a partir de la etiqueta `org.opencontainers.image.source`, pero en un índice no la encuentra; sin ese enlace, el `GITHUB_TOKEN` del workflow no tiene permiso de escritura y el registro rechaza el manifiesto final. |
 | **Solución** | Publicar con las acciones oficiales de Docker (`login-action`, `setup-buildx-action`, `metadata-action` y `build-push-action`) y `provenance: false`, de modo que se sube una imagen simple con sus etiquetas OCI, una por cada servicio. |
 | **Prevención** | Usar las acciones oficiales para publicar en registros, declarar `permissions: packages: write` solo en el trabajo que publica y revisar en el registro que las etiquetas existan después de cada publicación. |
+
+## 9. La etiqueta `v1.0.0` no disparó GitHub Actions
+
+| | |
+| --- | --- |
+| **Síntoma** | Después de subir las cuatro etiquetas de versión con un solo `git push origin v0.1.0 v0.2.0 v0.3.0 v1.0.0`, no apareció ninguna ejecución de GitHub Actions para `v1.0.0` y las imágenes no recibieron la etiqueta `1.0.0` en ghcr.io. |
+| **Causa** | GitHub no genera eventos de push para etiquetas cuando se suben más de tres etiquetas a la vez. Sin evento, el disparador `tags: ["v*"]` del workflow nunca se activó. |
+| **Solución** | Borrar la etiqueta en GitHub y volver a subirla sola, apuntando al mismo commit: `git push origin :refs/tags/v1.0.0` y luego `git push origin v1.0.0`. Esa vez el workflow corrió y publicó las imágenes con la etiqueta `1.0.0`. |
+| **Prevención** | Subir las etiquetas que deben disparar un pipeline de una en una (o como máximo tres por push), y comprobar en la pestaña Actions que la ejecución de la etiqueta exista. |

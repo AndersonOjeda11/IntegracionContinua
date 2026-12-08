@@ -6,6 +6,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 [versionado semántico](https://semver.org/lang/es/): `MAYOR.MENOR.PARCHE`. Cada versión tiene una
 etiqueta en GitHub (`v0.1.0`, `v0.2.0`, `v0.3.0` y `v1.0.0`).
 
+## [Sin publicar]
+
+### Documentado
+
+- Problema 9 en `SOLUCION_DE_PROBLEMAS.md`: GitHub no dispara los workflows cuando se suben más de
+  tres etiquetas en un solo push, por lo que la etiqueta `v1.0.0` se volvió a subir sola.
+
 ## [1.0.0] - 2026-12-07
 
 Entrega final: plataforma integrada con contenedores, Jenkins y dos servicios de CI en la nube.
