@@ -8,6 +8,15 @@ etiqueta en GitHub (`v0.1.0`, `v0.2.0`, `v0.3.0` y `v1.0.0`).
 
 ## [Sin publicar]
 
+### Agregado
+
+- Operación `modulo` (residuo de la división) en la calculadora y en la API, con su prueba.
+
+### Corregido
+
+- `app/main.py` no importaba `modulo`: la API no arrancaba y la prueba de integración falló en
+  Jenkins, GitHub Actions y CircleCI (commit `3c7f9b0`). Se corrigió en el commit `279e83d`.
+
 ### Documentado
 
 - Problema 9 en `SOLUCION_DE_PROBLEMAS.md`: GitHub no dispara los workflows cuando se suben más de
@@ -16,10 +25,6 @@ etiqueta en GitHub (`v0.1.0`, `v0.2.0`, `v0.3.0` y `v1.0.0`).
 ## [1.0.0] - 2026-12-07
 
 Entrega final: plataforma integrada con contenedores, Jenkins y dos servicios de CI en la nube.
-
-### Agregado
-
-- Operacion `modulo` en la calculadora y en la API, con su prueba.
 
 ### Agregado
 
