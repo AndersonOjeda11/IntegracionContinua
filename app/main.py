@@ -6,7 +6,7 @@ import psycopg
 from flask import Flask, jsonify, request
 from psycopg.rows import dict_row
 
-from calculadora import dividir, multiplicar, potencia, restar, sumar
+from calculadora import dividir, multiplicar, potencia, restar, sumar,modulo
 
 OPERACIONES = {
     "sumar": sumar,
